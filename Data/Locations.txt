@@ -1,0 +1,6 @@
+CC_LOCATIONS_V1
+LocationId|LocationName
+GATE|Main Gate
+LIB|Main Library
+LAB|Computer Lab
+SPORTS|Sports Ground

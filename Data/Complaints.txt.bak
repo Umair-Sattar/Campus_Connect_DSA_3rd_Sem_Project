@@ -1,0 +1,2 @@
+CC_COMPLAINTS_V1
+ComplaintId|StudentId|Category|Description|Priority|Status|AssignedStaffId|ResolutionNote

@@ -1,0 +1,2 @@
+CC_RESERVATIONS_V1
+ReservationId|RequesterUserId|FacilityId|BookingDate|StartHour|EndHour|Status
