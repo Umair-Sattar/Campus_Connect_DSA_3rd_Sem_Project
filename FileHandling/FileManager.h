@@ -3,6 +3,8 @@
 
 #include<string>
 #include<fstream>
+#include<iomanip>
+#include<vector>
 
 using namespace std;
 
@@ -27,6 +29,7 @@ private:
 
     bool beginLoad(const string& fileName, const string& marker,
         const string& header, ifstream& input);
+    vector<string> splitHeaderFields(const string& line) const;
     bool finishLoad(const string& fileName, int lineNumber,
         ifstream& input);
     bool readField(const string& line, int& position, string& value,
@@ -53,7 +56,9 @@ private:
         const string& fieldName, const string& value, bool allowEmpty);
     bool validateAll(const CampusSystem& system);
     bool beginSave(const string& fileName, const string& marker,
-        const string& header, ofstream& output);
+        ofstream& output);
+    void writeAlignedTable(ofstream& output, const string& header,
+        const vector<vector<string>>& records) const;
     bool finishSave(const string& fileName, ofstream& output);
     bool commitFile(const string& fileName);
 
@@ -500,7 +505,8 @@ bool FileManager::beginLoad(const string& fileName, const string& marker,
         return false;
     }
 
-    if (!getline(input, line) || line != header)
+    if (!getline(input, line) ||
+        splitHeaderFields(line) != splitHeaderFields(header))
     {
         input.close();
         lastError = lineError(fileName, 2, "invalid header.");
@@ -508,6 +514,36 @@ bool FileManager::beginLoad(const string& fileName, const string& marker,
     }
 
     return true;
+}
+
+vector<string> FileManager::splitHeaderFields(const string& line) const
+{
+    vector<string> fields;
+    size_t fieldStart = 0;
+
+    while (true)
+    {
+        size_t delimiterPosition = line.find('|', fieldStart);
+        size_t fieldLength = delimiterPosition == string::npos ?
+            string::npos : delimiterPosition - fieldStart;
+        string field = line.substr(fieldStart, fieldLength);
+
+        while (!field.empty() && field.at(field.length() - 1) == ' ')
+        {
+            field.erase(field.length() - 1);
+        }
+
+        fields.push_back(field);
+
+        if (delimiterPosition == string::npos)
+        {
+            break;
+        }
+
+        fieldStart = delimiterPosition + 1;
+    }
+
+    return fields;
 }
 
 bool FileManager::finishLoad(const string& fileName, int lineNumber,
@@ -554,16 +590,23 @@ bool FileManager::readField(const string& line, int& position,
 
         value = line.substr(position);
         position = static_cast<int>(line.length()) + 1;
-        return true;
     }
-
-    if (delimiterPosition == -1)
+    else
     {
-        return false;
+        if (delimiterPosition == -1)
+        {
+            return false;
+        }
+
+        value = line.substr(position, delimiterPosition - position);
+        position = delimiterPosition + 1;
     }
 
-    value = line.substr(position, delimiterPosition - position);
-    position = delimiterPosition + 1;
+    while (!value.empty() && value.at(value.length() - 1) == ' ')
+    {
+        value.erase(value.length() - 1);
+    }
+
     return true;
 }
 
@@ -649,7 +692,7 @@ bool FileManager::validateText(const string& fileName, int lineNumber,
 }
 
 bool FileManager::beginSave(const string& fileName, const string& marker,
-    const string& header, ofstream& output)
+    ofstream& output)
 {
     string temporaryPath = makePath(fileName) + ".tmp";
     string oldBackupPath = makePath(fileName) + ".bak.old";
@@ -678,8 +721,61 @@ bool FileManager::beginSave(const string& fileName, const string& marker,
         return false;
     }
 
-    output << marker << '\n' << header << '\n';
+    output << marker << '\n';
     return true;
+}
+
+void FileManager::writeAlignedTable(ofstream& output, const string& header,
+    const vector<vector<string>>& records) const
+{
+    vector<vector<string>> rows;
+    rows.push_back(splitHeaderFields(header));
+
+    for (int index = 0; index < static_cast<int>(records.size()); index++)
+    {
+        rows.push_back(records.at(index));
+    }
+
+    vector<int> widths(rows.at(0).size(), 0);
+
+    for (int rowIndex = 0; rowIndex < static_cast<int>(rows.size());
+        rowIndex++)
+    {
+        for (int columnIndex = 0;
+            columnIndex < static_cast<int>(rows.at(rowIndex).size());
+            columnIndex++)
+        {
+            int fieldWidth = static_cast<int>(
+                rows.at(rowIndex).at(columnIndex).length());
+
+            if (fieldWidth > widths.at(columnIndex))
+            {
+                widths.at(columnIndex) = fieldWidth;
+            }
+        }
+    }
+
+    for (int rowIndex = 0; rowIndex < static_cast<int>(rows.size());
+        rowIndex++)
+    {
+        for (int columnIndex = 0;
+            columnIndex < static_cast<int>(rows.at(rowIndex).size());
+            columnIndex++)
+        {
+            if (columnIndex + 1 <
+                static_cast<int>(rows.at(rowIndex).size()))
+            {
+                output << left << setw(widths.at(columnIndex))
+                    << rows.at(rowIndex).at(columnIndex) << '|';
+            }
+            else
+            {
+                output << rows.at(rowIndex).at(columnIndex);
+            }
+        }
+
+        output << '\n';
+    }
 }
 
 bool FileManager::finishSave(const string& fileName, ofstream& output)
@@ -2192,23 +2288,26 @@ bool FileManager::saveDepartments(const CampusSystem& system)
     const string fileName = "Departments.txt";
     ofstream output;
 
-    if (!beginSave(fileName, "CC_DEPARTMENTS_V1",
-        "DepartmentId|Name|Description", output))
+    if (!beginSave(fileName, "CC_DEPARTMENTS_V1", output))
     {
         return false;
     }
 
+    vector<vector<string>> records;
     DepartmentNode* current = system.getDepartments().getFirst();
 
     while (current != nullptr)
     {
         Department* department = current->getData();
-        output << department->getDepartmentId() << '|'
-            << department->getName() << '|'
-            << department->getDescription() << '\n';
+        records.push_back(vector<string>{
+            numberText(department->getDepartmentId()),
+            department->getName(),
+            department->getDescription()
+        });
         current = current->getNext();
     }
 
+    writeAlignedTable(output, "DepartmentId|Name|Description", records);
     return finishSave(fileName, output);
 }
 
@@ -2217,29 +2316,33 @@ bool FileManager::saveStudents(const CampusSystem& system)
     const string fileName = "Students.txt";
     ofstream output;
 
-    if (!beginSave(fileName, "CC_STUDENTS_V1",
-        "StudentId|RegistrationNo|FullName|DepartmentId|Semester|Email|Phone|IsActive",
-        output))
+    if (!beginSave(fileName, "CC_STUDENTS_V1", output))
     {
         return false;
     }
 
+    vector<vector<string>> records;
     StudentNode* current = system.getStudents().getFirst();
 
     while (current != nullptr)
     {
         Student* student = current->getData();
-        output << student->getStudentId() << '|'
-            << student->getRegistrationNo() << '|'
-            << student->getFullName() << '|'
-            << student->getDepartmentId() << '|'
-            << student->getSemester() << '|'
-            << student->getEmail() << '|'
-            << student->getPhone() << '|'
-            << (student->getIsActive() ? 1 : 0) << '\n';
+        records.push_back(vector<string>{
+            numberText(student->getStudentId()),
+            student->getRegistrationNo(),
+            student->getFullName(),
+            numberText(student->getDepartmentId()),
+            numberText(student->getSemester()),
+            student->getEmail(),
+            student->getPhone(),
+            student->getIsActive() ? "1" : "0"
+        });
         current = current->getNext();
     }
 
+    writeAlignedTable(output,
+        "StudentId|RegistrationNo|FullName|DepartmentId|Semester|Email|Phone|IsActive",
+        records);
     return finishSave(fileName, output);
 }
 
@@ -2248,28 +2351,32 @@ bool FileManager::saveStaff(const CampusSystem& system)
     const string fileName = "Staff.txt";
     ofstream output;
 
-    if (!beginSave(fileName, "CC_STAFF_V1",
-        "StaffId|FullName|DepartmentId|Designation|Email|Phone|IsActive",
-        output))
+    if (!beginSave(fileName, "CC_STAFF_V1", output))
     {
         return false;
     }
 
+    vector<vector<string>> records;
     StaffNode* current = system.getStaffMembers().getFirst();
 
     while (current != nullptr)
     {
         Staff* staffMember = current->getData();
-        output << staffMember->getStaffId() << '|'
-            << staffMember->getFullName() << '|'
-            << staffMember->getDepartmentId() << '|'
-            << staffMember->getDesignation() << '|'
-            << staffMember->getEmail() << '|'
-            << staffMember->getPhone() << '|'
-            << (staffMember->getIsActive() ? 1 : 0) << '\n';
+        records.push_back(vector<string>{
+            numberText(staffMember->getStaffId()),
+            staffMember->getFullName(),
+            numberText(staffMember->getDepartmentId()),
+            staffMember->getDesignation(),
+            staffMember->getEmail(),
+            staffMember->getPhone(),
+            staffMember->getIsActive() ? "1" : "0"
+        });
         current = current->getNext();
     }
 
+    writeAlignedTable(output,
+        "StaffId|FullName|DepartmentId|Designation|Email|Phone|IsActive",
+        records);
     return finishSave(fileName, output);
 }
 
@@ -2278,26 +2385,30 @@ bool FileManager::saveUsers(const CampusSystem& system)
     const string fileName = "Users.txt";
     ofstream output;
 
-    if (!beginSave(fileName, "CC_USERS_V1",
-        "UserId|Username|Password|Role|RelatedRecordId|IsActive", output))
+    if (!beginSave(fileName, "CC_USERS_V1", output))
     {
         return false;
     }
 
+    vector<vector<string>> records;
     UserNode* current = system.getUsers().getFirst();
 
     while (current != nullptr)
     {
         User* user = current->getData();
-        output << user->getUserId() << '|'
-            << user->getUsername() << '|'
-            << user->getPassword() << '|'
-            << user->getRole() << '|'
-            << user->getRelatedRecordId() << '|'
-            << (user->getIsActive() ? 1 : 0) << '\n';
+        records.push_back(vector<string>{
+            numberText(user->getUserId()),
+            user->getUsername(),
+            user->getPassword(),
+            user->getRole(),
+            numberText(user->getRelatedRecordId()),
+            user->getIsActive() ? "1" : "0"
+        });
         current = current->getNext();
     }
 
+    writeAlignedTable(output,
+        "UserId|Username|Password|Role|RelatedRecordId|IsActive", records);
     return finishSave(fileName, output);
 }
 
@@ -2306,26 +2417,30 @@ bool FileManager::saveFacilities(const CampusSystem& system)
     const string fileName = "Facilities.txt";
     ofstream output;
 
-    if (!beginSave(fileName, "CC_FACILITIES_V1",
-        "FacilityId|Name|Type|Location|Capacity|IsActive", output))
+    if (!beginSave(fileName, "CC_FACILITIES_V1", output))
     {
         return false;
     }
 
+    vector<vector<string>> records;
     FacilityNode* current = system.getFacilities().getFirst();
 
     while (current != nullptr)
     {
         Facility* facility = current->getData();
-        output << facility->getFacilityId() << '|'
-            << facility->getName() << '|'
-            << facility->getType() << '|'
-            << facility->getLocation() << '|'
-            << facility->getCapacity() << '|'
-            << (facility->getIsActive() ? 1 : 0) << '\n';
+        records.push_back(vector<string>{
+            numberText(facility->getFacilityId()),
+            facility->getName(),
+            facility->getType(),
+            facility->getLocation(),
+            numberText(facility->getCapacity()),
+            facility->getIsActive() ? "1" : "0"
+        });
         current = current->getNext();
     }
 
+    writeAlignedTable(output,
+        "FacilityId|Name|Type|Location|Capacity|IsActive", records);
     return finishSave(fileName, output);
 }
 
@@ -2334,28 +2449,32 @@ bool FileManager::saveReservations(const CampusSystem& system)
     const string fileName = "Reservations.txt";
     ofstream output;
 
-    if (!beginSave(fileName, "CC_RESERVATIONS_V1",
-        "ReservationId|RequesterUserId|FacilityId|BookingDate|StartHour|EndHour|Status",
-        output))
+    if (!beginSave(fileName, "CC_RESERVATIONS_V1", output))
     {
         return false;
     }
 
+    vector<vector<string>> records;
     ReservationNode* current = system.getReservations().getFirst();
 
     while (current != nullptr)
     {
         Reservation* reservation = current->getData();
-        output << reservation->getReservationId() << '|'
-            << reservation->getRequesterUserId() << '|'
-            << reservation->getFacilityId() << '|'
-            << reservation->getBookingDate() << '|'
-            << reservation->getStartHour() << '|'
-            << reservation->getEndHour() << '|'
-            << reservation->getStatus() << '\n';
+        records.push_back(vector<string>{
+            numberText(reservation->getReservationId()),
+            numberText(reservation->getRequesterUserId()),
+            numberText(reservation->getFacilityId()),
+            reservation->getBookingDate(),
+            numberText(reservation->getStartHour()),
+            numberText(reservation->getEndHour()),
+            reservation->getStatus()
+        });
         current = current->getNext();
     }
 
+    writeAlignedTable(output,
+        "ReservationId|RequesterUserId|FacilityId|BookingDate|StartHour|EndHour|Status",
+        records);
     return finishSave(fileName, output);
 }
 
@@ -2364,34 +2483,36 @@ bool FileManager::saveComplaints(const CampusSystem& system)
     const string fileName = "Complaints.txt";
     ofstream output;
 
-    if (!beginSave(fileName, "CC_COMPLAINTS_V1",
-        "ComplaintId|StudentId|Category|Description|Priority|Status|AssignedStaffId|ResolutionNote",
-        output))
+    if (!beginSave(fileName, "CC_COMPLAINTS_V1", output))
     {
         return false;
     }
 
+    vector<vector<string>> records;
     ComplaintNode* current = system.getComplaints().getFirst();
 
     while (current != nullptr)
     {
         Complaint* complaint = current->getData();
-        output << complaint->getComplaintId() << '|'
-            << complaint->getStudentId() << '|'
-            << complaint->getCategory() << '|'
-            << complaint->getDescription() << '|'
-            << complaint->getPriority() << '|'
-            << complaint->getStatus() << '|';
-
-        if (complaint->getAssignedStaffId() > 0)
-        {
-            output << complaint->getAssignedStaffId();
-        }
-
-        output << '|' << complaint->getResolutionNote() << '\n';
+        string assignedStaffId =
+            complaint->getAssignedStaffId() > 0 ?
+            numberText(complaint->getAssignedStaffId()) : "";
+        records.push_back(vector<string>{
+            numberText(complaint->getComplaintId()),
+            numberText(complaint->getStudentId()),
+            complaint->getCategory(),
+            complaint->getDescription(),
+            numberText(complaint->getPriority()),
+            complaint->getStatus(),
+            assignedStaffId,
+            complaint->getResolutionNote()
+        });
         current = current->getNext();
     }
 
+    writeAlignedTable(output,
+        "ComplaintId|StudentId|Category|Description|Priority|Status|AssignedStaffId|ResolutionNote",
+        records);
     return finishSave(fileName, output);
 }
 
@@ -2400,25 +2521,28 @@ bool FileManager::saveEvents(const CampusSystem& system)
     const string fileName = "Events.txt";
     ofstream output;
 
-    if (!beginSave(fileName, "CC_EVENTS_V1",
-        "EventId|Name|Date|Capacity|Status", output))
+    if (!beginSave(fileName, "CC_EVENTS_V1", output))
     {
         return false;
     }
 
+    vector<vector<string>> records;
     EventNode* current = system.getEvents().getFirst();
 
     while (current != nullptr)
     {
         Event* event = current->getData();
-        output << event->getEventId() << '|'
-            << event->getName() << '|'
-            << event->getDate() << '|'
-            << event->getCapacity() << '|'
-            << event->getStatus() << '\n';
+        records.push_back(vector<string>{
+            numberText(event->getEventId()),
+            event->getName(),
+            event->getDate(),
+            numberText(event->getCapacity()),
+            event->getStatus()
+        });
         current = current->getNext();
     }
 
+    writeAlignedTable(output, "EventId|Name|Date|Capacity|Status", records);
     return finishSave(fileName, output);
 }
 
@@ -2427,25 +2551,29 @@ bool FileManager::saveEventRegistrations(const CampusSystem& system)
     const string fileName = "EventRegistrations.txt";
     ofstream output;
 
-    if (!beginSave(fileName, "CC_EVENT_REGISTRATIONS_V1",
-        "RegistrationId|EventId|StudentId|Status", output))
+    if (!beginSave(fileName, "CC_EVENT_REGISTRATIONS_V1", output))
     {
         return false;
     }
 
+    vector<vector<string>> records;
     EventRegistrationNode* current =
         system.getEventRegistrations().getFirst();
 
     while (current != nullptr)
     {
         EventRegistration* registration = current->getData();
-        output << registration->getRegistrationId() << '|'
-            << registration->getEventId() << '|'
-            << registration->getStudentId() << '|'
-            << registration->getStatus() << '\n';
+        records.push_back(vector<string>{
+            numberText(registration->getRegistrationId()),
+            numberText(registration->getEventId()),
+            numberText(registration->getStudentId()),
+            registration->getStatus()
+        });
         current = current->getNext();
     }
 
+    writeAlignedTable(output, "RegistrationId|EventId|StudentId|Status",
+        records);
     return finishSave(fileName, output);
 }
 
@@ -2454,25 +2582,29 @@ bool FileManager::saveRequests(const CampusSystem& system)
     const string fileName = "Requests.txt";
     ofstream output;
 
-    if (!beginSave(fileName, "CC_REQUESTS_V1",
-        "RequestId|SubmittedById|RequestType|Description|Status", output))
+    if (!beginSave(fileName, "CC_REQUESTS_V1", output))
     {
         return false;
     }
 
+    vector<vector<string>> records;
     RequestListNode* current = system.getRequests().getFirst();
 
     while (current != nullptr)
     {
         Request* request = current->getData();
-        output << request->getRequestId() << '|'
-            << request->getSubmittedById() << '|'
-            << request->getRequestType() << '|'
-            << request->getDescription() << '|'
-            << request->getStatus() << '\n';
+        records.push_back(vector<string>{
+            numberText(request->getRequestId()),
+            numberText(request->getSubmittedById()),
+            request->getRequestType(),
+            request->getDescription(),
+            request->getStatus()
+        });
         current = current->getNext();
     }
 
+    writeAlignedTable(output,
+        "RequestId|SubmittedById|RequestType|Description|Status", records);
     return finishSave(fileName, output);
 }
 
@@ -2481,21 +2613,24 @@ bool FileManager::saveLocations(const CampusSystem& system)
     const string fileName = "Locations.txt";
     ofstream output;
 
-    if (!beginSave(fileName, "CC_LOCATIONS_V1",
-        "LocationId|LocationName", output))
+    if (!beginSave(fileName, "CC_LOCATIONS_V1", output))
     {
         return false;
     }
 
+    vector<vector<string>> records;
     GraphVertex* current = system.getCampusGraph().getFirst();
 
     while (current != nullptr)
     {
-        output << current->getLocationId() << '|'
-            << current->getLocationName() << '\n';
+        records.push_back(vector<string>{
+            current->getLocationId(),
+            current->getLocationName()
+        });
         current = current->getNext();
     }
 
+    writeAlignedTable(output, "LocationId|LocationName", records);
     return finishSave(fileName, output);
 }
 
@@ -2504,22 +2639,25 @@ bool FileManager::saveConnections(const CampusSystem& system)
     const string fileName = "Connections.txt";
     ofstream output;
 
-    if (!beginSave(fileName, "CC_CONNECTIONS_V1",
-        "FirstLocationId|SecondLocationId", output))
+    if (!beginSave(fileName, "CC_CONNECTIONS_V1", output))
     {
         return false;
     }
 
+    vector<vector<string>> records;
     GraphConnectionNode* connection =
         system.getCampusGraph().getFirstConnection();
 
     while (connection != nullptr)
     {
-        output << connection->getFirstLocation()->getLocationId() << '|'
-            << connection->getSecondLocation()->getLocationId() << '\n';
+        records.push_back(vector<string>{
+            connection->getFirstLocation()->getLocationId(),
+            connection->getSecondLocation()->getLocationId()
+        });
         connection = connection->getNext();
     }
 
+    writeAlignedTable(output, "FirstLocationId|SecondLocationId", records);
     return finishSave(fileName, output);
 }
 

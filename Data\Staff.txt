@@ -1,0 +1,5 @@
+CC_STAFF_V1
+StaffId|FullName  |DepartmentId|Designation             |Email                |Phone       |IsActive
+1      |Demo Staff|2           |Student Services Officer|staff1@campus.edu    |0300-0000002|1
+2      |Sara Malik|1           |Lab Coordinator         |sara.malik@campus.edu|0300-0000003|1
+3      |Usman Raza|2           |Facilities Officer      |usman.raza@campus.edu|0300-0000004|1

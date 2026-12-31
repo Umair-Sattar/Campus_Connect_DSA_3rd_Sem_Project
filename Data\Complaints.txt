@@ -1,0 +1,5 @@
+CC_COMPLAINTS_V1
+ComplaintId|StudentId|Category   |Description                                  |Priority|Status|AssignedStaffId|ResolutionNote
+1          |1        |Network    |Campus Wi-Fi connection is unstable.         |3       |Open  |0              |
+2          |2        |Facilities |Projector in the lecture room is not working.|2       |Open  |0              |
+3          |3        |Maintenance|A classroom light needs repair.              |1       |Open  |0              |

@@ -1,0 +1,5 @@
+CC_DEPARTMENTS_V1
+DepartmentId|Name          |Description
+1           |Computing     |Computing and software programs
+2           |Administration|Campus administration
+3           |DCS           |Computer Science Dept.

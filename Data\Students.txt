@@ -1,0 +1,5 @@
+CC_STUDENTS_V1
+StudentId|RegistrationNo|FullName    |DepartmentId|Semester|Email                 |Phone       |IsActive
+1        |STU-001       |Demo Student|1           |3       |student1@campus.edu   |0300-0000001|1
+2        |STU-002       |Ayesha Khan |1           |4       |ayesha.khan@campus.edu|0300-0000005|1
+3        |STU-003       |Bilal Ahmed |3           |5       |bilal.ahmed@campus.edu|0300-0000006|1

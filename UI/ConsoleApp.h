@@ -28,6 +28,8 @@ private:
     string trimText(const string& value) const;
     bool containsReservedCharacter(const string& value) const;
     string numberText(int value) const;
+    void clearScreen() const;
+    void pauseScreen() const;
 
     bool saveChanges();
     void handleMutation(bool success);
@@ -65,6 +67,7 @@ public:
 #include<iostream>
 #include<iomanip>
 #include<sstream>
+#include<cstdlib>
 #include"../Modules/CampusSystem.h"
 #include"../FileHandling/FileManager.h"
 #include"../Classes/Student.h"
@@ -78,6 +81,27 @@ ConsoleApp::ConsoleApp(CampusSystem& system, FileManager& fileManager)
     exitRequested = false;
     sessionEnded = true;
     fatalError = false;
+}
+
+void ConsoleApp::clearScreen() const
+{
+    if (exitRequested)
+    {
+        return;
+    }
+
+#ifdef _WIN32
+    ::system("cls");
+#else
+    ::system("clear");
+#endif
+}
+
+void ConsoleApp::pauseScreen() const
+{
+    cout << "\nPress Enter to continue...";
+    string ignored;
+    getline(cin, ignored);
 }
 
 string ConsoleApp::trimText(const string& value) const
@@ -355,6 +379,7 @@ void ConsoleApp::handleMutation(bool success)
 
 bool ConsoleApp::loginFlow()
 {
+    clearScreen();
     cout << "\nLogin" << endl;
     string username = readRequiredText("Username: ");
     string password = readOptionalText(
@@ -368,12 +393,14 @@ bool ConsoleApp::loginFlow()
     if (!system.login(username, password, session))
     {
         cout << system.getLastMessage() << endl;
+        pauseScreen();
         return false;
     }
 
     sessionEnded = false;
     cout << system.getLastMessage() << " Welcome, "
         << session.getDisplayName() << "." << endl;
+    pauseScreen();
     return true;
 }
 
@@ -383,6 +410,7 @@ int ConsoleApp::run()
 
     do
     {
+        clearScreen();
         cout << "\n========================================" << endl;
         cout << "CampusConnect C++" << endl;
         cout << "Academic console demonstration" << endl;
@@ -433,6 +461,7 @@ void ConsoleApp::adminMenu()
 
     do
     {
+        clearScreen();
         cout << "\nAdmin Menu - " << session.getDisplayName() << endl;
         cout << "1. Summary report" << endl;
         cout << "2. Departments" << endl;
@@ -448,6 +477,7 @@ void ConsoleApp::adminMenu()
         cout << "12. Logout" << endl;
         cout << "13. Exit" << endl;
         choice = readInt("Select an option: ", 1, 13);
+        clearScreen();
 
         switch (choice)
         {
@@ -495,6 +525,10 @@ void ConsoleApp::adminMenu()
             exitRequested = true;
             break;
         }
+        if (choice >= 1 && choice <= 11)
+        {
+            pauseScreen();
+        }
     }
     while (!sessionEnded && !exitRequested);
 }
@@ -505,6 +539,7 @@ void ConsoleApp::staffMenu()
 
     do
     {
+        clearScreen();
         cout << "\nStaff Menu - " << session.getDisplayName() << endl;
         cout << "1. Own profile" << endl;
         cout << "2. Student directory" << endl;
@@ -519,6 +554,7 @@ void ConsoleApp::staffMenu()
         cout << "11. Logout" << endl;
         cout << "12. Exit" << endl;
         choice = readInt("Select an option: ", 1, 12);
+        clearScreen();
 
         switch (choice)
         {
@@ -563,6 +599,10 @@ void ConsoleApp::staffMenu()
             exitRequested = true;
             break;
         }
+        if (choice >= 1 && choice <= 10)
+        {
+            pauseScreen();
+        }
     }
     while (!sessionEnded && !exitRequested);
 }
@@ -573,6 +613,7 @@ void ConsoleApp::studentMenu()
 
     do
     {
+        clearScreen();
         cout << "\nStudent Menu - " << session.getDisplayName() << endl;
         cout << "1. Own profile" << endl;
         cout << "2. Departments" << endl;
@@ -586,6 +627,7 @@ void ConsoleApp::studentMenu()
         cout << "10. Logout" << endl;
         cout << "11. Exit" << endl;
         choice = readInt("Select an option: ", 1, 11);
+        clearScreen();
 
         switch (choice)
         {
@@ -626,6 +668,10 @@ void ConsoleApp::studentMenu()
             sessionEnded = true;
             exitRequested = true;
             break;
+        }
+        if (choice >= 1 && choice <= 9)
+        {
+            pauseScreen();
         }
     }
     while (!sessionEnded && !exitRequested);
@@ -697,6 +743,7 @@ void ConsoleApp::departmentsMenu()
 
     do
     {
+        clearScreen();
         cout << "\nDepartments" << endl;
         cout << "1. List departments" << endl;
 
@@ -708,6 +755,7 @@ void ConsoleApp::departmentsMenu()
 
         cout << "0. Back" << endl;
         choice = readInt("Select an option: ", 0, isAdmin ? 3 : 1);
+        clearScreen();
 
         switch (choice)
         {
@@ -741,6 +789,10 @@ void ConsoleApp::departmentsMenu()
             }
             break;
         }
+        if (choice != 0)
+        {
+            pauseScreen();
+        }
     }
     while (choice != 0 && !sessionEnded && !exitRequested);
 }
@@ -754,6 +806,7 @@ void ConsoleApp::studentsMenu()
 
     do
     {
+        clearScreen();
         cout << "\nStudents" << endl;
 
         if (isAdmin || isStaff)
@@ -776,6 +829,7 @@ void ConsoleApp::studentsMenu()
 
         cout << "0. Back" << endl;
         choice = readInt("Select an option: ", 0, maximumChoice);
+        clearScreen();
 
         switch (choice)
         {
@@ -880,6 +934,10 @@ void ConsoleApp::studentsMenu()
             }
             break;
         }
+        if (choice != 0 && !exitRequested)
+        {
+            pauseScreen();
+        }
     }
     while (choice != 0 && !sessionEnded && !exitRequested);
 }
@@ -892,6 +950,7 @@ void ConsoleApp::staffMembersMenu()
 
     do
     {
+        clearScreen();
         cout << "\nStaff" << endl;
 
         if (isAdmin)
@@ -910,6 +969,7 @@ void ConsoleApp::staffMembersMenu()
 
         cout << "0. Back" << endl;
         choice = readInt("Select an option: ", 0, maximumChoice);
+        clearScreen();
 
         switch (choice)
         {
@@ -1008,6 +1068,10 @@ void ConsoleApp::staffMembersMenu()
             }
             break;
         }
+        if (choice != 0 && !exitRequested)
+        {
+            pauseScreen();
+        }
     }
     while (choice != 0 && !sessionEnded && !exitRequested);
 }
@@ -1019,6 +1083,7 @@ void ConsoleApp::facilitiesMenu()
 
     do
     {
+        clearScreen();
         cout << "\nFacilities" << endl;
         cout << "1. List facilities" << endl;
 
@@ -1030,6 +1095,7 @@ void ConsoleApp::facilitiesMenu()
 
         cout << "0. Back" << endl;
         choice = readInt("Select an option: ", 0, isAdmin ? 3 : 1);
+        clearScreen();
 
         switch (choice)
         {
@@ -1079,6 +1145,10 @@ void ConsoleApp::facilitiesMenu()
             }
             break;
         }
+        if (choice != 0 && !exitRequested)
+        {
+            pauseScreen();
+        }
     }
     while (choice != 0 && !sessionEnded && !exitRequested);
 }
@@ -1106,6 +1176,7 @@ void ConsoleApp::reservationsMenu()
 
     do
     {
+        clearScreen();
         cout << "\nReservations" << endl;
         cout << "1. List visible reservations" << endl;
         cout << "2. Request reservation" << endl;
@@ -1113,6 +1184,7 @@ void ConsoleApp::reservationsMenu()
         cout << "4. Undo latest reservation cancellation" << endl;
         cout << "0. Back" << endl;
         choice = readInt("Select an option: ", 0, 4);
+        clearScreen();
 
         switch (choice)
         {
@@ -1154,6 +1226,10 @@ void ConsoleApp::reservationsMenu()
             handleMutation(system.undoLastReservationAction(session));
             break;
         }
+        if (choice != 0 && !exitRequested)
+        {
+            pauseScreen();
+        }
     }
     while (choice != 0 && !sessionEnded && !exitRequested);
 }
@@ -1167,6 +1243,7 @@ void ConsoleApp::complaintsMenu()
 
     do
     {
+        clearScreen();
         cout << "\nComplaints" << endl;
         cout << "1. List visible complaints" << endl;
 
@@ -1191,6 +1268,7 @@ void ConsoleApp::complaintsMenu()
 
         cout << "0. Back" << endl;
         choice = readInt("Select an option: ", 0, maximumChoice);
+        clearScreen();
 
         switch (choice)
         {
@@ -1275,6 +1353,10 @@ void ConsoleApp::complaintsMenu()
             }
             break;
         }
+        if (choice != 0 && !exitRequested)
+        {
+            pauseScreen();
+        }
     }
     while (choice != 0 && !sessionEnded && !exitRequested);
 }
@@ -1287,6 +1369,7 @@ void ConsoleApp::requestsMenu()
 
     do
     {
+        clearScreen();
         cout << "\nRequests" << endl;
         cout << "1. List visible requests" << endl;
         cout << "2. Submit request" << endl;
@@ -1298,6 +1381,7 @@ void ConsoleApp::requestsMenu()
 
         cout << "0. Back" << endl;
         choice = readInt("Select an option: ", 0, canProcess ? 3 : 2);
+        clearScreen();
 
         switch (choice)
         {
@@ -1333,6 +1417,10 @@ void ConsoleApp::requestsMenu()
                     decision));
             }
             break;
+        }
+        if (choice != 0 && !exitRequested)
+        {
+            pauseScreen();
         }
     }
     while (choice != 0 && !sessionEnded && !exitRequested);
@@ -1396,6 +1484,7 @@ void ConsoleApp::navigationMenu()
 
     do
     {
+        clearScreen();
         cout << "\nCampus Navigation" << endl;
         cout << "1. Display campus graph" << endl;
         cout << "2. Find route" << endl;
@@ -1408,6 +1497,7 @@ void ConsoleApp::navigationMenu()
 
         cout << "0. Back" << endl;
         choice = readInt("Select an option: ", 0, isAdmin ? 4 : 2);
+        clearScreen();
 
         switch (choice)
         {
@@ -1453,6 +1543,10 @@ void ConsoleApp::navigationMenu()
             }
             break;
         }
+        if (choice != 0 && !exitRequested)
+        {
+            pauseScreen();
+        }
     }
     while (choice != 0 && !sessionEnded && !exitRequested);
 }
@@ -1463,10 +1557,12 @@ void ConsoleApp::reportsMenu()
 
     do
     {
+        clearScreen();
         cout << "\nReports" << endl;
         cout << "1. Display summary report" << endl;
         cout << "0. Back" << endl;
         choice = readInt("Select an option: ", 0, 1);
+        clearScreen();
 
         switch (choice)
         {
@@ -1476,6 +1572,10 @@ void ConsoleApp::reportsMenu()
                 cout << system.getLastMessage() << endl;
             }
             break;
+        }
+        if (choice != 0 && !exitRequested)
+        {
+            pauseScreen();
         }
     }
     while (choice != 0 && !sessionEnded && !exitRequested);
@@ -1568,6 +1668,7 @@ void ConsoleApp::dsaMenu()
 
     do
     {
+        clearScreen();
         cout << "\nDSA Demonstration" << endl;
         cout << "1. Student linked list" << endl;
         cout << "2. StudentBST in-order" << endl;
@@ -1578,6 +1679,7 @@ void ConsoleApp::dsaMenu()
         cout << "7. Display all structures" << endl;
         cout << "0. Back" << endl;
         choice = readInt("Select an option: ", 0, 7);
+        clearScreen();
 
         switch (choice)
         {
@@ -1590,6 +1692,10 @@ void ConsoleApp::dsaMenu()
         case 7:
             displaySampleDsaStructures(choice);
             break;
+        }
+        if (choice != 0 && !exitRequested)
+        {
+            pauseScreen();
         }
     }
     while (choice != 0 && !sessionEnded && !exitRequested);
@@ -1609,6 +1715,7 @@ void ConsoleApp::eventsMenu()
 
     do
     {
+        clearScreen();
         cout << "\nEvents" << endl;
         cout << "1. List events" << endl;
         cout << "2. List visible event registrations" << endl;
@@ -1634,6 +1741,7 @@ void ConsoleApp::eventsMenu()
 
         cout << "0. Back" << endl;
         choice = readInt("Select an option: ", 0, maximumChoice);
+        clearScreen();
 
         switch (choice)
         {
@@ -1721,6 +1829,10 @@ void ConsoleApp::eventsMenu()
                     registrationId));
             }
             break;
+        }
+        if (choice != 0 && !exitRequested)
+        {
+            pauseScreen();
         }
     }
     while (choice != 0 && !sessionEnded && !exitRequested);

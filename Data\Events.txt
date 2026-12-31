@@ -1,0 +1,8 @@
+CC_EVENTS_V1
+EventId|Name                       |Date      |Capacity|Status
+1      |Orientation Day            |2027-01-15|300     |Published
+2      |Tech Innovation Fair       |2027-02-20|150     |Published
+3      |Annual Sports Gala         |2027-03-10|500     |Published
+4      |Career Development Workshop|2027-04-05|80      |Published
+5      |Cultural Festival          |2027-05-18|400     |Published
+6      |Research and Project Expo  |2027-06-12|200     |Published

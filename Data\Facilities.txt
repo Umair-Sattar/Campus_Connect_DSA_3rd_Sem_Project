@@ -1,0 +1,5 @@
+CC_FACILITIES_V1
+FacilityId|Name             |Type      |Location        |Capacity|IsActive
+1         |Main Library     |Library   |Academic Block  |120     |1
+2         |Computer Lab     |Laboratory|Technology Block|40      |1
+3         |Campus Auditorium|Event Hall|Central Block   |250     |1

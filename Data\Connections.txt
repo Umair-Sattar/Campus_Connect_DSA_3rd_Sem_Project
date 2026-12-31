@@ -1,0 +1,5 @@
+CC_CONNECTIONS_V1
+FirstLocationId|SecondLocationId
+GATE           |LIB
+LIB            |LAB
+LAB            |SPORTS
